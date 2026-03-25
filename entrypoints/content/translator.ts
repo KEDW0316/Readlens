@@ -45,10 +45,11 @@ function closeActiveOverlay(): void {
 // Send message to background
 // ---------------------------------------------------------------------------
 async function sendMessage<T>(
-  request: Parameters<typeof browser.runtime.sendMessage>[0],
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  request: any,
 ): Promise<T | null> {
   try {
-    const response = (await browser.runtime.sendMessage(request)) as MessageResponse<T>;
+    const response = (await browser.runtime.sendMessage(request as any)) as MessageResponse<T>;
     if (response.success && response.data !== undefined) {
       return response.data;
     }
@@ -85,7 +86,7 @@ function showTooltip(
         pageUrl: location.href,
         pageTitle: document.title,
       },
-    });
+    } as any);
   };
 
   const onClose = () => {
@@ -180,7 +181,7 @@ function showPopup(
           pageUrl: location.href,
           pageTitle: document.title,
         },
-      });
+      } as any);
     });
   };
 

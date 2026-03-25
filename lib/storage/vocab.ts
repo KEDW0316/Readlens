@@ -1,3 +1,4 @@
+import { browser } from 'wxt/browser';
 import type { VocabEntry } from '../types';
 import { STORAGE_KEY_VOCAB } from '../constants';
 
@@ -9,18 +10,18 @@ export function generateId(): string {
 }
 
 /**
- * Loads all stored vocab entries from chrome.storage.local.
+ * Loads all stored vocab entries from browser.storage.local.
  */
 async function loadVocab(): Promise<VocabEntry[]> {
-  const result = await chrome.storage.local.get(STORAGE_KEY_VOCAB);
+  const result = await browser.storage.local.get(STORAGE_KEY_VOCAB);
   return (result[STORAGE_KEY_VOCAB] as VocabEntry[] | undefined) ?? [];
 }
 
 /**
- * Persists the full vocab array to chrome.storage.local.
+ * Persists the full vocab array to browser.storage.local.
  */
 async function saveAllVocab(entries: VocabEntry[]): Promise<void> {
-  await chrome.storage.local.set({ [STORAGE_KEY_VOCAB]: entries });
+  await browser.storage.local.set({ [STORAGE_KEY_VOCAB]: entries });
 }
 
 /**

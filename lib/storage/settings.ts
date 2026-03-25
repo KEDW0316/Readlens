@@ -1,3 +1,4 @@
+import { browser } from 'wxt/browser';
 import type { Settings } from '../types';
 import { STORAGE_KEY_SETTINGS } from '../constants';
 
@@ -7,11 +8,11 @@ const DEFAULT_SETTINGS: Settings = {
 };
 
 /**
- * Retrieves the current settings from chrome.storage.local.
+ * Retrieves the current settings from browser.storage.local.
  * Returns defaults for any missing fields.
  */
 export async function getSettings(): Promise<Settings> {
-  const result = await chrome.storage.local.get(STORAGE_KEY_SETTINGS);
+  const result = await browser.storage.local.get(STORAGE_KEY_SETTINGS);
   const stored = result[STORAGE_KEY_SETTINGS] as Partial<Settings> | undefined;
   return {
     ...DEFAULT_SETTINGS,
@@ -28,7 +29,7 @@ export async function saveSettings(settings: Partial<Settings>): Promise<void> {
     ...current,
     ...settings,
   };
-  await chrome.storage.local.set({ [STORAGE_KEY_SETTINGS]: updated });
+  await browser.storage.local.set({ [STORAGE_KEY_SETTINGS]: updated });
 }
 
 /**

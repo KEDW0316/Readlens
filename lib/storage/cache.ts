@@ -1,3 +1,4 @@
+import { browser } from 'wxt/browser';
 import type { CacheEntry, TranslateResult } from '../types';
 import { STORAGE_KEY_CACHE, CACHE_MAX, CACHE_TTL_MS } from '../constants';
 
@@ -27,7 +28,7 @@ export async function getCacheKey(word: string, sentence: string): Promise<strin
  * Loads all cache entries from storage and rebuilds the in-memory index.
  */
 async function loadEntries(): Promise<CacheEntry[]> {
-  const result = await chrome.storage.local.get(STORAGE_KEY_CACHE);
+  const result = await browser.storage.local.get(STORAGE_KEY_CACHE);
   const entries = (result[STORAGE_KEY_CACHE] as CacheEntry[] | undefined) ?? [];
 
   // Rebuild the index every time entries are loaded fresh from storage.
@@ -44,7 +45,7 @@ async function loadEntries(): Promise<CacheEntry[]> {
  * callers are responsible for keeping `memoryIndex` consistent.
  */
 async function saveEntries(entries: CacheEntry[]): Promise<void> {
-  await chrome.storage.local.set({ [STORAGE_KEY_CACHE]: entries });
+  await browser.storage.local.set({ [STORAGE_KEY_CACHE]: entries });
 }
 
 /**
