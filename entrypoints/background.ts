@@ -4,6 +4,7 @@ import { getCacheKey, getCache, setCache } from '@/lib/storage/cache';
 import * as vocab from '@/lib/storage/vocab';
 import * as settings from '@/lib/storage/settings';
 import * as openai from '@/lib/api/openai';
+import { getSettings } from '@/lib/storage/settings';
 
 export default defineBackground(() => {
   // Handle keyboard command: toggle-readlens → send message to active tab
@@ -42,7 +43,8 @@ async function handleMessage(message: MessageRequest): Promise<MessageResponse> 
   switch (message.type) {
     case 'translateWord': {
       const { word, sentence, pageTitle } = message;
-      const cacheKey = await getCacheKey(word, sentence);
+      const { language } = await getSettings();
+      const cacheKey = await getCacheKey(word, sentence, language);
       const cached = await getCache(cacheKey);
       if (cached) {
         return { success: true, data: cached };
@@ -54,7 +56,8 @@ async function handleMessage(message: MessageRequest): Promise<MessageResponse> 
 
     case 'translateSentence': {
       const { sentence, pageTitle, documentType } = message;
-      const cacheKey = await getCacheKey('__sentence__', sentence);
+      const { language } = await getSettings();
+      const cacheKey = await getCacheKey('__sentence__', sentence, language);
       const cached = await getCache(cacheKey);
       if (cached) {
         return { success: true, data: cached };
