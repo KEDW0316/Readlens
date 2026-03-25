@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReadLens - Wireframe Sketch</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: #f5f5f5; color: #333; padding: 24px; }
+  h1 { font-size: 14px; color: #888; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 32px; }
+  .screen-label { font-size: 11px; color: #999; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 8px; font-weight: 600; }
+  .browser { background: #fff; border: 1.5px solid #ccc; border-radius: 8px; width: 520px; overflow: hidden; box-shadow: 2px 2px 0 #e0e0e0; }
+  .browser-bar { background: #f0f0f0; border-bottom: 1px solid #ddd; padding: 8px 12px; display: flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid #bbb; }
+  .url-bar { flex: 1; background: #fff; border: 1px solid #ccc; border-radius: 4px; padding: 3px 8px; font-size: 11px; color: #888; margin-left: 8px; }
+  .readlens-icon { width: 20px; height: 20px; border: 1.5px solid #555; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: bold; color: #555; margin-left: 4px; }
+  .page-content { padding: 20px; font-size: 13px; line-height: 1.8; }
+  .page-content h2 { font-size: 16px; margin-bottom: 12px; color: #222; }
+  .code-block { background: #1e1e1e; color: #d4d4d4; padding: 12px 16px; border-radius: 6px; font-family: Consolas, monospace; font-size: 12px; margin: 12px 0; position: relative; white-space: pre; }
+  .code-block::after { content: "code preserved"; position: absolute; top: 4px; right: 8px; font-size: 9px; color: #666; font-family: system-ui; }
+  .word-highlight { background: #fff3cd; border-bottom: 2px dashed #e6a817; cursor: pointer; position: relative; padding: 0 2px; }
+  .tooltip { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); background: #222; color: #fff; padding: 10px 14px; border-radius: 8px; font-size: 12px; width: 240px; z-index: 10; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  .tooltip::after { content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 6px solid transparent; border-top-color: #222; }
+  .tooltip .word-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; color: #ffd700; }
+  .tooltip .context-meaning { font-size: 12px; line-height: 1.5; margin-bottom: 6px; }
+  .tooltip .dict-meaning { font-size: 10px; color: #999; border-top: 1px solid #444; padding-top: 4px; }
+  .tooltip .save-btn { display: inline-block; margin-top: 6px; padding: 2px 8px; border: 1px solid #555; border-radius: 4px; font-size: 10px; color: #ccc; }
+  .sentence-popup { background: #fff; border: 1.5px solid #ccc; border-radius: 10px; padding: 16px; width: 380px; margin-top: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
+  .sentence-popup .label { font-size: 10px; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+  .sentence-popup .original { font-size: 12px; color: #666; margin-bottom: 8px; font-style: italic; background: #f8f8f8; padding: 8px; border-radius: 4px; }
+  .sentence-popup .translation { font-size: 13px; color: #222; line-height: 1.6; margin-bottom: 8px; }
+  .sentence-popup .grammar-note { font-size: 11px; color: #0066cc; background: #f0f7ff; padding: 6px 8px; border-radius: 4px; }
+  .sentence-select { background: #cce5ff; border-radius: 2px; }
+  .side-panel { background: #fff; border: 1.5px solid #ccc; border-radius: 8px; width: 280px; box-shadow: 2px 2px 0 #e0e0e0; }
+  .panel-header { padding: 12px 16px; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; }
+  .panel-header h3 { font-size: 14px; font-weight: 600; }
+  .panel-tabs { display: flex; gap: 0; border-bottom: 1px solid #eee; }
+  .panel-tab { flex: 1; text-align: center; padding: 8px; font-size: 11px; color: #888; border-bottom: 2px solid transparent; cursor: pointer; }
+  .panel-tab.active { color: #222; border-bottom-color: #222; font-weight: 600; }
+  .vocab-list { padding: 8px; }
+  .vocab-item { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; }
+  .vocab-word { font-weight: 600; font-size: 13px; color: #222; }
+  .vocab-context { font-size: 11px; color: #888; margin-top: 2px; }
+  .vocab-meaning { font-size: 12px; color: #555; margin-top: 4px; }
+  .vocab-date { font-size: 10px; color: #bbb; margin-top: 2px; }
+  .review-btn { display: block; margin: 12px; padding: 10px; background: #222; color: #fff; border: none; border-radius: 6px; font-size: 12px; text-align: center; width: calc(100% - 24px); }
+  .stats-bar { padding: 12px 16px; background: #fafafa; border-top: 1px solid #eee; display: flex; justify-content: space-between; font-size: 11px; color: #888; }
+  .stat-num { font-weight: 700; color: #222; font-size: 16px; display: block; }
+  .screen1-layout { display: flex; gap: 16px; align-items: flex-start; }
+  .annotation { font-size: 10px; color: #e44; font-weight: 600; letter-spacing: 0.5px; display: flex; align-items: center; gap: 4px; margin-top: 4px; }
+  .annotation::before { content: ''; width: 30px; height: 1px; background: #e44; }
+  .screen-section { margin-bottom: 40px; }
+</style>
+</head>
+<body>
+
+<h1>ReadLens - Wireframe Sketch</h1>
+
+<div class="screen-section">
+  <div class="screen-label">Screen 1: Reading View + Side Panel</div>
+  <div class="screen1-layout">
+    <div class="browser">
+      <div class="browser-bar">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        <div class="url-bar">docs.example.com/api/authentication</div>
+        <div class="readlens-icon">RL</div>
+      </div>
+      <div class="page-content">
+        <h2>Authentication Guide</h2>
+        <p>
+          To authenticate your API requests, you need to include a
+          <span class="word-highlight">
+            bearer
+            <div class="tooltip">
+              <div class="word-title">bearer</div>
+              <div class="context-meaning">
+                <strong>이 문맥에서:</strong> API 인증 토큰을 소유/전달하는 주체.<br>
+                "Bearer token"은 토큰을 가진 사람이 곧 인증된 사용자임을 의미.
+              </div>
+              <div class="dict-meaning">사전: 운반자, 소지인, (수표의) 지참인</div>
+              <div class="save-btn">+ 단어장에 저장</div>
+            </div>
+          </span>
+          token in the Authorization header. This token is
+          <span class="sentence-select">issued when the user successfully completes
+          the OAuth 2.0 flow and grants the necessary scopes</span>.
+        </p>
+
+        <div class="code-block">const response = await fetch('/api/data', {
+  headers: {
+    'Authorization': `Bearer ${token}`,
+    'Content-Type': 'application/json'
+  }
+});</div>
+
+        <p>
+          If the token has expired, the server will return a
+          <code style="background:#eee;padding:2px 4px;border-radius:3px;font-size:12px;">401 Unauthorized</code>
+          response. Your application should handle this
+          gracefully by redirecting the user to the login page
+          or attempting a token refresh.
+        </p>
+      </div>
+
+      <div style="padding: 0 20px 16px 20px;">
+        <div class="sentence-popup">
+          <div class="label">문장 해석</div>
+          <div class="original">"issued when the user successfully completes the OAuth 2.0 flow and grants the necessary scopes"</div>
+          <div class="translation">사용자가 OAuth 2.0 인증 과정을 성공적으로 마치고 필요한 권한 범위(scope)를 허용했을 때 발급됩니다.</div>
+          <div class="grammar-note">
+            TIP: "grants the necessary scopes" — grant는 여기서 '허가하다'. scope는 API 접근 권한의 범위를 뜻하는 기술 용어.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-panel">
+      <div class="panel-header">
+        <h3>ReadLens</h3>
+        <span style="font-size:11px;color:#888;">32 words</span>
+      </div>
+      <div class="panel-tabs">
+        <div class="panel-tab active">단어장</div>
+        <div class="panel-tab">복습</div>
+        <div class="panel-tab">통계</div>
+      </div>
+      <div class="vocab-list">
+        <div class="vocab-item">
+          <div class="vocab-word">bearer</div>
+          <div class="vocab-context">"include a bearer token"</div>
+          <div class="vocab-meaning">→ 토큰 소유/전달 주체 (인증)</div>
+          <div class="vocab-date">방금 전</div>
+        </div>
+        <div class="vocab-item">
+          <div class="vocab-word">deprecate</div>
+          <div class="vocab-context">"This API endpoint is deprecated"</div>
+          <div class="vocab-meaning">→ 더 이상 사용을 권장하지 않음</div>
+          <div class="vocab-date">2시간 전</div>
+        </div>
+        <div class="vocab-item">
+          <div class="vocab-word">idempotent</div>
+          <div class="vocab-context">"PUT requests are idempotent"</div>
+          <div class="vocab-meaning">→ 여러 번 실행해도 결과가 같은</div>
+          <div class="vocab-date">어제</div>
+        </div>
+        <div class="vocab-item">
+          <div class="vocab-word">throttle</div>
+          <div class="vocab-context">"requests are throttled to 100/min"</div>
+          <div class="vocab-meaning">→ (요청 수를) 제한하다</div>
+          <div class="vocab-date">어제</div>
+        </div>
+      </div>
+      <div class="review-btn">복습하기 (12개 대기중)</div>
+      <div class="stats-bar">
+        <div style="text-align:center"><span class="stat-num">32</span>저장 단어</div>
+        <div style="text-align:center"><span class="stat-num">89%</span>복습 정답률</div>
+        <div style="text-align:center"><span class="stat-num">7</span>연속 일수</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top: 12px; display: flex; gap: 24px;">
+    <div class="annotation">단어 클릭 → 맥락 인식 툴팁</div>
+    <div class="annotation">문장 드래그 → AI 해석 팝업</div>
+    <div class="annotation">코드 블록 자동 보존</div>
+    <div class="annotation">사이드 패널 단어장</div>
+  </div>
+</div>
+
+</body>
+</html>
