@@ -132,7 +132,7 @@ export default function Tooltip({
                 onClick={onRetry}
                 className="text-xs text-yellow-400 hover:text-yellow-300 underline transition-colors"
               >
-                Retry
+                다시 시도
               </button>
             )}
           </div>
@@ -143,7 +143,7 @@ export default function Tooltip({
             {contextMeaning && (
               <div className="mt-3">
                 <p className="text-gray-400 text-xs uppercase tracking-wide mb-1">
-                  In context
+                  문맥 의미
                 </p>
                 <p className="text-gray-100 leading-relaxed">{contextMeaning}</p>
               </div>
@@ -152,7 +152,7 @@ export default function Tooltip({
             {dictMeaning && (
               <div className="mt-3">
                 <p className="text-gray-400 text-xs uppercase tracking-wide mb-1">
-                  Dictionary
+                  사전 뜻
                 </p>
                 <p className="text-gray-300 leading-relaxed">{dictMeaning}</p>
               </div>
@@ -162,14 +162,14 @@ export default function Tooltip({
               <button
                 onClick={handleSave}
                 disabled={saved}
-                aria-label={saved ? 'Saved to vocabulary' : 'Save to vocabulary'}
+                aria-label={saved ? '단어장에 저장됨' : '단어장에 저장'}
                 className={
                   saved
                     ? 'text-xs px-3 py-1.5 rounded bg-green-700 text-white cursor-default transition-colors'
                     : 'text-xs px-3 py-1.5 rounded bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-semibold transition-colors'
                 }
               >
-                {saved ? 'Saved!' : 'Save to Vocab'}
+                {saved ? '저장됨' : '단어장 저장'}
               </button>
             </div>
           </>

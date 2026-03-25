@@ -94,7 +94,7 @@ export default function Popup({
       {/* Header */}
       <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between bg-gray-50">
         <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-          Translation
+          번역
         </span>
         <button
           onClick={onClose}
@@ -129,7 +129,7 @@ export default function Popup({
                 onClick={onRetry}
                 className="text-xs text-blue-600 hover:text-blue-800 underline transition-colors"
               >
-                Retry
+                다시 시도
               </button>
             )}
           </div>
@@ -141,7 +141,7 @@ export default function Popup({
             {original && (
               <div className="mb-4">
                 <p className="text-gray-400 text-xs uppercase tracking-wide mb-1">
-                  Original
+                  원문
                 </p>
                 <p className="text-gray-700 leading-relaxed italic text-sm">
                   &ldquo;{original}&rdquo;
@@ -153,7 +153,7 @@ export default function Popup({
             {translation && (
               <div className="mb-4">
                 <p className="text-gray-400 text-xs uppercase tracking-wide mb-1">
-                  Translation
+                  번역
                 </p>
                 <p className="text-gray-900 leading-relaxed font-medium">{translation}</p>
               </div>
@@ -163,7 +163,7 @@ export default function Popup({
             {grammarTip && (
               <div className="mb-4 p-3 bg-blue-50 rounded-lg border border-blue-100">
                 <p className="text-blue-600 text-xs uppercase tracking-wide mb-1 font-semibold">
-                  Grammar tip
+                  문법 팁
                 </p>
                 <p className="text-blue-800 text-xs leading-relaxed">{grammarTip}</p>
               </div>
@@ -173,14 +173,14 @@ export default function Popup({
               <button
                 onClick={handleSave}
                 disabled={saved}
-                aria-label={saved ? 'Saved to vocabulary' : 'Save words to vocabulary'}
+                aria-label={saved ? '단어장에 저장됨' : '단어장에 저장'}
                 className={
                   saved
                     ? 'text-xs px-3 py-1.5 rounded bg-green-600 text-white cursor-default transition-colors'
                     : 'text-xs px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold transition-colors'
                 }
               >
-                {saved ? 'Saved!' : 'Save Words'}
+                {saved ? '저장됨' : '단어 저장'}
               </button>
             </div>
           </>
