@@ -3,10 +3,10 @@ import {
   API_TIMEOUT_WORD_MS,
   API_TIMEOUT_SENTENCE_MS,
 } from '../constants';
-import { getApiKey } from '../storage/settings';
+import { getSettings } from '../storage/settings';
 import {
-  WORD_PROMPT_TEMPLATE,
-  SENTENCE_PROMPT_TEMPLATE,
+  buildWordSystemPrompt,
+  buildSentenceSystemPrompt,
   buildWordPrompt,
   buildSentencePrompt,
 } from './prompts';
@@ -174,14 +174,14 @@ export async function translateWord(
   sentence: string,
   pageTitle: string,
 ): Promise<WordTranslateResult> {
-  const apiKey = await getApiKey();
+  const { apiKey, language } = await getSettings();
   if (!apiKey) {
     throw new OpenAIAuthError();
   }
 
   const userMessage = buildWordPrompt(word, sentence, pageTitle);
   const content = await chatCompletion({
-    systemPrompt: WORD_PROMPT_TEMPLATE,
+    systemPrompt: buildWordSystemPrompt(language),
     userMessage,
     timeoutMs: API_TIMEOUT_WORD_MS,
     apiKey,
@@ -213,14 +213,14 @@ export async function translateSentence(
   pageTitle: string,
   documentType: string,
 ): Promise<SentenceTranslateResult> {
-  const apiKey = await getApiKey();
+  const { apiKey, language } = await getSettings();
   if (!apiKey) {
     throw new OpenAIAuthError();
   }
 
   const userMessage = buildSentencePrompt(sentence, pageTitle, documentType);
   const content = await chatCompletion({
-    systemPrompt: SENTENCE_PROMPT_TEMPLATE,
+    systemPrompt: buildSentenceSystemPrompt(language),
     userMessage,
     timeoutMs: API_TIMEOUT_SENTENCE_MS,
     apiKey,

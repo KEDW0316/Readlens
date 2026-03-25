@@ -4,7 +4,7 @@ import { STORAGE_KEY_SETTINGS } from '../constants';
 
 const DEFAULT_SETTINGS: Settings = {
   apiKey: '',
-  language: 'en',
+  language: 'ko',
 };
 
 /**
