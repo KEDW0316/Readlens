@@ -3,6 +3,9 @@ import type { Settings } from '../types';
 import { STORAGE_KEY_SETTINGS } from '../constants';
 
 const DEFAULT_SETTINGS: Settings = {
+  provider: 'openai',
+  apiEndpoint: 'https://api.openai.com',
+  model: 'gpt-4o-mini',
   apiKey: '',
   language: 'ko',
 };

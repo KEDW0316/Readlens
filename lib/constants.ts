@@ -10,6 +10,13 @@ export const RATE_LIMIT_RETRY_MS = 30000;
 export const STORAGE_KEY_CACHE = 'readlens_cache';
 export const STORAGE_KEY_VOCAB = 'readlens_vocab';
 export const STORAGE_KEY_SETTINGS = 'readlens_settings';
+export const LLM_PRESETS: Record<string, { endpoint: string; defaultModel: string; requiresKey: boolean }> = {
+  openai:     { endpoint: 'https://api.openai.com',    defaultModel: 'gpt-4o-mini',         requiresKey: true  },
+  ollama:     { endpoint: 'http://localhost:11434',     defaultModel: 'llama3.2',            requiresKey: false },
+  openrouter: { endpoint: 'https://openrouter.ai/api', defaultModel: 'openai/gpt-4o-mini',  requiresKey: true  },
+  custom:     { endpoint: '',                           defaultModel: '',                    requiresKey: true  },
+};
+
 export const CODE_SELECTORS = [
   'pre',
   'code',

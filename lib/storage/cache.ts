@@ -16,8 +16,8 @@ export function normalize(text: string): string {
 /**
  * Produces a SHA-256 hex digest for the cache key derived from word + sentence.
  */
-export async function getCacheKey(word: string, sentence: string, language?: string): Promise<string> {
-  const normalized = `${normalize(word)}||${normalize(sentence)}||${language ?? 'ko'}`;
+export async function getCacheKey(word: string, sentence: string, language?: string, model?: string): Promise<string> {
+  const normalized = `${normalize(word)}||${normalize(sentence)}||${language ?? 'ko'}||${model ?? 'gpt-4o-mini'}`;
   const encoded = new TextEncoder().encode(normalized);
   const hashBuffer = await crypto.subtle.digest('SHA-256', encoded);
   const hashArray = Array.from(new Uint8Array(hashBuffer));

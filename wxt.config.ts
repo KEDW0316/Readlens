@@ -11,6 +11,7 @@ export default defineConfig({
     description: 'Context-aware English reading assistant for developers',
     permissions: ['storage', 'unlimitedStorage', 'sidePanel', 'activeTab'],
     host_permissions: ['https://api.openai.com/*'],
+    optional_host_permissions: ['http://*/*', 'https://*/*'],
     commands: {
       'toggle-readlens': {
         suggested_key: {

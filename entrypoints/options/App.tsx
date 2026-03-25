@@ -1,8 +1,19 @@
 import { useState, useEffect } from 'react';
 import { browser } from 'wxt/browser';
-import type { Settings, MessageResponse } from '@/lib/types';
+import type { Settings, MessageResponse, LLMProvider } from '@/lib/types';
+import { LLM_PRESETS } from '@/lib/constants';
+
+const PROVIDER_LABELS: Record<LLMProvider, string> = {
+  openai: 'OpenAI',
+  ollama: 'Ollama (로컬)',
+  openrouter: 'OpenRouter',
+  custom: 'Custom',
+};
 
 export default function App() {
+  const [provider, setProvider] = useState<LLMProvider>('openai');
+  const [apiEndpoint, setApiEndpoint] = useState('https://api.openai.com');
+  const [model, setModel] = useState('gpt-4o-mini');
   const [apiKey, setApiKey] = useState('');
   const [language, setLanguage] = useState('ko');
   const [showKey, setShowKey] = useState(false);
@@ -11,33 +22,57 @@ export default function App() {
 
   useEffect(() => {
     (async () => {
-      const res = await browser.runtime.sendMessage({
+      const res = (await browser.runtime.sendMessage({
         type: 'getSettings',
-      }) as MessageResponse<Settings>;
+      })) as MessageResponse<Settings>;
       if (res.success && res.data) {
+        setProvider(res.data.provider || 'openai');
+        setApiEndpoint(res.data.apiEndpoint || 'https://api.openai.com');
+        setModel(res.data.model || 'gpt-4o-mini');
         setApiKey(res.data.apiKey || '');
         setLanguage(res.data.language || 'ko');
       }
     })();
   }, []);
 
+  const handleProviderChange = (newProvider: LLMProvider) => {
+    setProvider(newProvider);
+    const preset = LLM_PRESETS[newProvider];
+    if (preset) {
+      setApiEndpoint(preset.endpoint);
+      setModel(preset.defaultModel);
+    }
+  };
+
   const handleSave = async () => {
     setError('');
     setSaved(false);
 
-    if (!apiKey.trim()) {
+    const preset = LLM_PRESETS[provider];
+    if (preset?.requiresKey && !apiKey.trim()) {
       setError('API 키를 입력해주세요');
       return;
     }
 
-    if (!apiKey.startsWith('sk-')) {
-      setError('유효한 OpenAI API 키를 입력해주세요 (sk-로 시작)');
+    if (!apiEndpoint.trim()) {
+      setError('API 엔드포인트를 입력해주세요');
+      return;
+    }
+
+    if (!model.trim()) {
+      setError('모델명을 입력해주세요');
       return;
     }
 
     try {
       await browser.storage.local.set({
-        readlens_settings: { apiKey: apiKey.trim(), language },
+        readlens_settings: {
+          provider,
+          apiEndpoint: apiEndpoint.trim(),
+          model: model.trim(),
+          apiKey: apiKey.trim(),
+          language,
+        },
       });
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
@@ -52,21 +87,80 @@ export default function App() {
     return key.slice(0, 4) + '****' + key.slice(-4);
   };
 
+  const preset = LLM_PRESETS[provider];
+  const isCustomEndpoint = provider === 'custom';
+  const requiresKey = preset?.requiresKey ?? true;
+
   return (
     <div className="min-h-screen bg-gray-50 flex items-start justify-center pt-16">
       <div className="w-full max-w-md bg-white rounded-xl shadow-sm border border-gray-200 p-6">
         <h1 className="text-xl font-bold mb-6">ReadLens 설정</h1>
 
+        {/* LLM Provider */}
         <div className="mb-6">
           <label className="block text-sm font-medium text-gray-700 mb-2">
-            OpenAI API 키
+            LLM 제공자
+          </label>
+          <select
+            value={provider}
+            onChange={(e) => handleProviderChange(e.target.value as LLMProvider)}
+            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent"
+          >
+            {Object.entries(PROVIDER_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* API Endpoint */}
+        <div className="mb-6">
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            API 엔드포인트
+          </label>
+          <input
+            type="text"
+            value={apiEndpoint}
+            onChange={(e) => setApiEndpoint(e.target.value)}
+            placeholder="https://api.openai.com"
+            disabled={!isCustomEndpoint}
+            className={`w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent ${
+              !isCustomEndpoint ? 'bg-gray-50 text-gray-500' : ''
+            }`}
+          />
+          {!isCustomEndpoint && (
+            <p className="text-xs text-gray-400 mt-1">
+              프리셋 선택 시 자동 설정됩니다
+            </p>
+          )}
+        </div>
+
+        {/* Model */}
+        <div className="mb-6">
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            모델
+          </label>
+          <input
+            type="text"
+            value={model}
+            onChange={(e) => setModel(e.target.value)}
+            placeholder="gpt-4o-mini"
+            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent"
+          />
+        </div>
+
+        {/* API Key */}
+        <div className="mb-6">
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            API 키 {!requiresKey && <span className="text-gray-400 font-normal">(선택사항)</span>}
           </label>
           <div className="relative">
             <input
               type={showKey ? 'text' : 'password'}
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
-              placeholder="sk-..."
+              placeholder={requiresKey ? 'API 키를 입력하세요' : '키 없이 사용 가능'}
               className="w-full px-3 py-2 pr-20 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent"
             />
             <button
@@ -80,18 +174,33 @@ export default function App() {
           {apiKey && !showKey && (
             <div className="text-xs text-gray-400 mt-1">{maskKey(apiKey)}</div>
           )}
-          <p className="text-xs text-gray-400 mt-2">
-            <a
-              href="https://platform.openai.com/api-keys"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-blue-500 hover:underline"
-            >
-              OpenAI API 키 발급받기
-            </a>
-          </p>
+          {provider === 'openai' && (
+            <p className="text-xs text-gray-400 mt-2">
+              <a
+                href="https://platform.openai.com/api-keys"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-blue-500 hover:underline"
+              >
+                OpenAI API 키 발급받기
+              </a>
+            </p>
+          )}
+          {provider === 'openrouter' && (
+            <p className="text-xs text-gray-400 mt-2">
+              <a
+                href="https://openrouter.ai/keys"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-blue-500 hover:underline"
+              >
+                OpenRouter API 키 발급받기
+              </a>
+            </p>
+          )}
         </div>
 
+        {/* Language */}
         <div className="mb-6">
           <label className="block text-sm font-medium text-gray-700 mb-2">
             번역 언어
@@ -107,14 +216,19 @@ export default function App() {
           </select>
         </div>
 
+        {/* Shortcut */}
         <div className="mb-4">
           <label className="block text-sm font-medium text-gray-700 mb-2">
             단축키
           </label>
           <div className="px-3 py-2 text-sm bg-gray-100 rounded-lg text-gray-600">
-            <kbd className="px-2 py-0.5 bg-white border border-gray-300 rounded text-xs font-mono">Alt</kbd>
+            <kbd className="px-2 py-0.5 bg-white border border-gray-300 rounded text-xs font-mono">
+              Alt
+            </kbd>
             {' + '}
-            <kbd className="px-2 py-0.5 bg-white border border-gray-300 rounded text-xs font-mono">R</kbd>
+            <kbd className="px-2 py-0.5 bg-white border border-gray-300 rounded text-xs font-mono">
+              R
+            </kbd>
             <span className="ml-2 text-gray-400">번역 모드 토글</span>
           </div>
           <p className="text-xs text-gray-400 mt-1">

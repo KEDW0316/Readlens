@@ -69,7 +69,12 @@ export interface MessageResponse<T = unknown> {
   error?: string;
 }
 
+export type LLMProvider = 'openai' | 'ollama' | 'openrouter' | 'custom';
+
 export interface Settings {
+  provider: LLMProvider;
+  apiEndpoint: string;
+  model: string;
   apiKey: string;
   language: string;
 }

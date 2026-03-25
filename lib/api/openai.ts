@@ -2,6 +2,7 @@ import type { WordTranslateResult, SentenceTranslateResult } from '../types';
 import {
   API_TIMEOUT_WORD_MS,
   API_TIMEOUT_SENTENCE_MS,
+  LLM_PRESETS,
 } from '../constants';
 import { getSettings } from '../storage/settings';
 import {
@@ -10,9 +11,6 @@ import {
   buildWordPrompt,
   buildSentencePrompt,
 } from './prompts';
-
-const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
-const MODEL = 'gpt-4o-mini';
 
 // ---------------------------------------------------------------------------
 // Error types
@@ -95,28 +93,36 @@ interface ChatCompletionOptions {
   userMessage: string;
   timeoutMs: number;
   apiKey: string;
+  apiEndpoint: string;
+  model: string;
 }
 
 /**
- * Sends a single chat completion request to OpenAI and returns the raw
- * message content string.
+ * Sends a chat completion request to an OpenAI-compatible endpoint
+ * and returns the raw message content string.
  */
 async function chatCompletion(options: ChatCompletionOptions): Promise<string> {
-  const { systemPrompt, userMessage, timeoutMs, apiKey } = options;
+  const { systemPrompt, userMessage, timeoutMs, apiKey, apiEndpoint, model } = options;
+
+  const url = `${apiEndpoint}/v1/chat/completions`;
+
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  if (apiKey) {
+    headers['Authorization'] = `Bearer ${apiKey}`;
+  }
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   let response: Response;
   try {
-    response = await fetch(OPENAI_API_URL, {
+    response = await fetch(url, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
+      headers,
       body: JSON.stringify({
-        model: MODEL,
+        model,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userMessage },
@@ -130,7 +136,7 @@ async function chatCompletion(options: ChatCompletionOptions): Promise<string> {
     if (err instanceof DOMException && err.name === 'AbortError') {
       throw new OpenAINetworkError(`Request timed out after ${timeoutMs}ms.`, err);
     }
-    throw new OpenAINetworkError('Network error while contacting OpenAI.', err);
+    throw new OpenAINetworkError('Network error while contacting LLM API.', err);
   } finally {
     clearTimeout(timeoutId);
   }
@@ -174,8 +180,9 @@ export async function translateWord(
   sentence: string,
   pageTitle: string,
 ): Promise<WordTranslateResult> {
-  const { apiKey, language } = await getSettings();
-  if (!apiKey) {
+  const { apiKey, language, apiEndpoint, model, provider } = await getSettings();
+  const preset = LLM_PRESETS[provider];
+  if (preset?.requiresKey && !apiKey) {
     throw new OpenAIAuthError();
   }
 
@@ -185,6 +192,8 @@ export async function translateWord(
     userMessage,
     timeoutMs: API_TIMEOUT_WORD_MS,
     apiKey,
+    apiEndpoint,
+    model,
   });
 
   const parsed = extractJson(content) as Record<string, unknown>;
@@ -213,8 +222,9 @@ export async function translateSentence(
   pageTitle: string,
   documentType: string,
 ): Promise<SentenceTranslateResult> {
-  const { apiKey, language } = await getSettings();
-  if (!apiKey) {
+  const { apiKey, language, apiEndpoint, model, provider } = await getSettings();
+  const preset = LLM_PRESETS[provider];
+  if (preset?.requiresKey && !apiKey) {
     throw new OpenAIAuthError();
   }
 
@@ -224,6 +234,8 @@ export async function translateSentence(
     userMessage,
     timeoutMs: API_TIMEOUT_SENTENCE_MS,
     apiKey,
+    apiEndpoint,
+    model,
   });
 
   const parsed = extractJson(content) as Record<string, unknown>;

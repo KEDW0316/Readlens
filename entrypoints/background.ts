@@ -43,8 +43,8 @@ async function handleMessage(message: MessageRequest): Promise<MessageResponse> 
   switch (message.type) {
     case 'translateWord': {
       const { word, sentence, pageTitle } = message;
-      const { language } = await getSettings();
-      const cacheKey = await getCacheKey(word, sentence, language);
+      const { language, model } = await getSettings();
+      const cacheKey = await getCacheKey(word, sentence, language, model);
       const cached = await getCache(cacheKey);
       if (cached) {
         return { success: true, data: cached };
@@ -56,8 +56,8 @@ async function handleMessage(message: MessageRequest): Promise<MessageResponse> 
 
     case 'translateSentence': {
       const { sentence, pageTitle, documentType } = message;
-      const { language } = await getSettings();
-      const cacheKey = await getCacheKey('__sentence__', sentence, language);
+      const { language, model } = await getSettings();
+      const cacheKey = await getCacheKey('__sentence__', sentence, language, model);
       const cached = await getCache(cacheKey);
       if (cached) {
         return { success: true, data: cached };
