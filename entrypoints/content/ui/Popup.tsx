@@ -54,13 +54,22 @@ export default function Popup({
   onRetry,
 }: PopupProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [saved, setSaved] = useState(false);
 
   const handleSave = useCallback(() => {
     onSave();
     setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    savedTimerRef.current = setTimeout(() => setSaved(false), 2000);
   }, [onSave]);
+
+  useEffect(() => {
+    closeButtonRef.current?.focus();
+    return () => {
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -97,11 +106,12 @@ export default function Popup({
           번역
         </span>
         <button
+          ref={closeButtonRef}
           onClick={onClose}
-          aria-label="Close popup"
+          aria-label="닫기"
           className="text-gray-400 hover:text-gray-700 transition-colors text-lg leading-none"
         >
-          ×
+          <span aria-hidden="true">×</span>
         </button>
       </div>
 

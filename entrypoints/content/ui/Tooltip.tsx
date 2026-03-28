@@ -58,13 +58,22 @@ export default function Tooltip({
   onRetry,
 }: TooltipProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [saved, setSaved] = useState(false);
 
   const handleSave = useCallback(() => {
     onSave();
     setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    savedTimerRef.current = setTimeout(() => setSaved(false), 2000);
   }, [onSave]);
+
+  useEffect(() => {
+    closeButtonRef.current?.focus();
+    return () => {
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -90,8 +99,9 @@ export default function Tooltip({
     <div
       ref={ref}
       style={style}
-      role="tooltip"
-      aria-label={`Translation for ${word}`}
+      role="dialog"
+      aria-modal="false"
+      aria-label={`"${word}" 단어 번역`}
       className="rounded-lg shadow-xl overflow-hidden font-sans text-sm select-none"
     >
       {/* Header */}
@@ -104,11 +114,12 @@ export default function Tooltip({
           {word}
         </span>
         <button
+          ref={closeButtonRef}
           onClick={onClose}
-          aria-label="Close tooltip"
+          aria-label="닫기"
           className="text-gray-400 hover:text-white transition-colors ml-2 leading-none text-lg"
         >
-          ×
+          <span aria-hidden="true">×</span>
         </button>
       </div>
 

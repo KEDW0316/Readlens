@@ -3,8 +3,8 @@ import type { CacheEntry, TranslateResult } from '../types';
 import { STORAGE_KEY_CACHE, CACHE_MAX, CACHE_TTL_MS } from '../constants';
 
 // In-memory index: cache key → index in the entries array.
-// Populated lazily on first access and kept in sync with mutations.
-let memoryIndex: Map<string, number> | null = null;
+// Rebuilt every time entries are loaded from storage.
+let memoryIndex = new Map<string, number>();
 
 /**
  * Normalizes text for consistent cache keying: lowercase, collapse whitespace, trim.
@@ -54,7 +54,7 @@ async function saveEntries(entries: CacheEntry[]): Promise<void> {
 export async function getCache(key: string): Promise<TranslateResult | null> {
   const entries = await loadEntries();
 
-  const index = memoryIndex!.get(key);
+  const index = memoryIndex.get(key);
   if (index === undefined) return null;
 
   const entry = entries[index];
@@ -64,10 +64,10 @@ export async function getCache(key: string): Promise<TranslateResult | null> {
   if (isExpired) {
     // Remove stale entry from both storage and index.
     entries.splice(index, 1);
-    memoryIndex!.delete(key);
+    memoryIndex.delete(key);
     // Re-index entries after the removed position.
     for (let i = index; i < entries.length; i++) {
-      memoryIndex!.set(entries[i].key, i);
+      memoryIndex.set(entries[i].key, i);
     }
     await saveEntries(entries);
     return null;
@@ -84,28 +84,28 @@ export async function getCache(key: string): Promise<TranslateResult | null> {
 export async function setCache(key: string, result: TranslateResult): Promise<void> {
   const entries = await loadEntries();
 
-  const existingIndex = memoryIndex!.get(key);
+  const existingIndex = memoryIndex.get(key);
 
   if (existingIndex !== undefined) {
     // Remove the existing entry so it can be re-inserted at the end (LRU promotion).
     entries.splice(existingIndex, 1);
     // Re-index everything after the removed position.
     for (let i = existingIndex; i < entries.length; i++) {
-      memoryIndex!.set(entries[i].key, i);
+      memoryIndex.set(entries[i].key, i);
     }
   }
 
   const newEntry: CacheEntry = { key, result, createdAt: Date.now() };
   entries.push(newEntry);
-  memoryIndex!.set(key, entries.length - 1);
+  memoryIndex.set(key, entries.length - 1);
 
   // Evict the oldest entry (index 0) when over capacity.
   if (entries.length > CACHE_MAX) {
     const evicted = entries.shift()!;
-    memoryIndex!.delete(evicted.key);
+    memoryIndex.delete(evicted.key);
     // Decrement all remaining indices by 1.
-    for (const [k, idx] of memoryIndex!) {
-      memoryIndex!.set(k, idx - 1);
+    for (const [k, idx] of memoryIndex) {
+      memoryIndex.set(k, idx - 1);
     }
   }
 

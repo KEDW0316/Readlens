@@ -2,6 +2,8 @@ import { browser } from 'wxt/browser';
 import type { VocabEntry } from '../types';
 import { STORAGE_KEY_VOCAB } from '../constants';
 
+const VOCAB_MAX = 2000;
+
 /**
  * Generates a cryptographically random UUID for new vocab entries.
  */
@@ -19,9 +21,14 @@ async function loadVocab(): Promise<VocabEntry[]> {
 
 /**
  * Persists the full vocab array to browser.storage.local.
+ * Trims to VOCAB_MAX by evicting the oldest entries when over capacity.
  */
 async function saveAllVocab(entries: VocabEntry[]): Promise<void> {
-  await browser.storage.local.set({ [STORAGE_KEY_VOCAB]: entries });
+  const trimmed =
+    entries.length > VOCAB_MAX
+      ? entries.sort((a, b) => b.createdAt - a.createdAt).slice(0, VOCAB_MAX)
+      : entries;
+  await browser.storage.local.set({ [STORAGE_KEY_VOCAB]: trimmed });
 }
 
 /**

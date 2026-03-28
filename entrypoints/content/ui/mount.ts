@@ -1,8 +1,9 @@
-import { createRoot } from 'react-dom/client';
+import { createRoot, type Root } from 'react-dom/client';
 import type { ReactElement } from 'react';
 import shadowCss from './shadow.css?inline';
 
 const SHADOW_HOST_ATTR = 'data-readlens-host';
+const roots = new Map<HTMLElement, Root>();
 
 export interface ShadowHost {
   host: HTMLDivElement;
@@ -49,6 +50,7 @@ export function mountReactInShadow(shadow: ShadowRoot, component: ReactElement):
   shadow.appendChild(container);
   const root = createRoot(container);
   root.render(component);
+  roots.set(shadow.host as HTMLElement, root);
 }
 
 /**
@@ -56,5 +58,12 @@ export function mountReactInShadow(shadow: ShadowRoot, component: ReactElement):
  */
 export function unmountAll(): void {
   const hosts = document.querySelectorAll(`[${SHADOW_HOST_ATTR}]`);
-  hosts.forEach((host) => host.remove());
+  hosts.forEach((host) => {
+    const root = roots.get(host as HTMLElement);
+    if (root) {
+      root.unmount();
+      roots.delete(host as HTMLElement);
+    }
+    host.remove();
+  });
 }

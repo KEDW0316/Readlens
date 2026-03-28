@@ -1,6 +1,6 @@
 import { createElement } from 'react';
 import { browser } from 'wxt/browser';
-import type { MessageResponse, WordTranslateResult, SentenceTranslateResult } from '@/lib/types';
+import type { MessageRequest, MessageResponse, WordTranslateResult, SentenceTranslateResult } from '@/lib/types';
 import { MAX_SENTENCE_LENGTH, DEBOUNCE_CLICK_MS, DEBOUNCE_SELECT_MS } from '@/lib/constants';
 import { detectWordAtPoint } from './word-detector';
 import { isInsideCodeBlock } from './code-detector';
@@ -32,6 +32,7 @@ interface ActiveOverlay {
 }
 
 let activeOverlay: ActiveOverlay | null = null;
+let requestId = 0;
 
 function closeActiveOverlay(): void {
   if (activeOverlay) {
@@ -45,11 +46,10 @@ function closeActiveOverlay(): void {
 // Send message to background
 // ---------------------------------------------------------------------------
 async function sendMessage<T>(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  request: any,
+  request: MessageRequest,
 ): Promise<T | null> {
   try {
-    const response = (await browser.runtime.sendMessage(request as any)) as MessageResponse<T>;
+    const response = (await browser.runtime.sendMessage(request)) as MessageResponse<T>;
     if (response.success && response.data !== undefined) {
       return response.data;
     }
@@ -123,6 +123,7 @@ async function handleWordClick(x: number, y: number): Promise<void> {
   if (!detected) return;
 
   const { word, sentence } = detected;
+  const currentRequestId = ++requestId;
 
   // Show loading state immediately
   showTooltip(word, sentence, { x, y }, null, true, null);
@@ -133,6 +134,9 @@ async function handleWordClick(x: number, y: number): Promise<void> {
     sentence: sentence.slice(0, MAX_SENTENCE_LENGTH),
     pageTitle: document.title,
   });
+
+  // Discard stale responses
+  if (currentRequestId !== requestId) return;
 
   // Re-render with result or error
   if (activeOverlay?.word === word) {
@@ -164,25 +168,17 @@ function showPopup(
   const { host, shadow } = createShadowHost();
 
   const onSave = () => {
-    // Split sentence into individual words and save each as vocab
-    const words = original
-      .split(/\s+/)
-      .map((w) => w.replace(/[^a-zA-Z'-]/g, '').trim())
-      .filter((w) => w.length > 2);
-
-    words.forEach((word) => {
-      browser.runtime.sendMessage({
-        type: 'saveVocab',
-        entry: {
-          word,
-          sentence: original,
-          contextMeaning: result?.translation ?? '',
-          dictMeaning: '',
-          pageUrl: location.href,
-          pageTitle: document.title,
-        },
-      } as any);
-    });
+    browser.runtime.sendMessage({
+      type: 'saveVocab',
+      entry: {
+        word: original,
+        sentence: original,
+        contextMeaning: result?.translation ?? '',
+        dictMeaning: '',
+        pageUrl: location.href,
+        pageTitle: document.title,
+      },
+    } as any);
   };
 
   const onClose = () => {
@@ -233,6 +229,7 @@ async function handleTextSelection(): Promise<void> {
   const position = { x: rect.left, y: rect.bottom };
 
   const sentence = text.slice(0, MAX_SENTENCE_LENGTH);
+  const currentRequestId = ++requestId;
 
   // Show loading state
   showPopup(sentence, position, null, true, null);
@@ -243,6 +240,9 @@ async function handleTextSelection(): Promise<void> {
     pageTitle: document.title,
     documentType: detectDocumentType(),
   });
+
+  // Discard stale responses
+  if (currentRequestId !== requestId) return;
 
   if (activeOverlay?.sentence === sentence) {
     showPopup(

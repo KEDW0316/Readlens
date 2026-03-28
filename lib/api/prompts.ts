@@ -53,12 +53,20 @@ Respond ONLY with valid JSON. Do not include markdown fences, explanations, or a
 }
 
 /**
+ * Sanitizes user-provided input for prompt injection prevention.
+ * Strips newlines (which could break prompt structure) and enforces length limits.
+ */
+function sanitizeInput(text: string, maxLength: number): string {
+  return text.replace(/[\r\n]+/g, ' ').slice(0, maxLength).trim();
+}
+
+/**
  * Builds the user message for a word translation request.
  */
 export function buildWordPrompt(word: string, sentence: string, pageTitle: string): string {
-  return `Word: ${word}
-Sentence: ${sentence}
-Page title: ${pageTitle}`;
+  return `Word: ${sanitizeInput(word, 100)}
+Sentence: ${sanitizeInput(sentence, 500)}
+Page title: ${sanitizeInput(pageTitle, 200)}`;
 }
 
 /**
@@ -69,7 +77,7 @@ export function buildSentencePrompt(
   pageTitle: string,
   documentType: string,
 ): string {
-  return `Sentence: ${sentence}
-Page title: ${pageTitle}
-Document type: ${documentType}`;
+  return `Sentence: ${sanitizeInput(sentence, 500)}
+Page title: ${sanitizeInput(pageTitle, 200)}
+Document type: ${sanitizeInput(documentType, 100)}`;
 }

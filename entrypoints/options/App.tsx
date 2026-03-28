@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { browser } from 'wxt/browser';
 import type { Settings, MessageResponse, LLMProvider } from '@/lib/types';
 import { LLM_PRESETS } from '@/lib/constants';
+import { saveSettings } from '@/lib/storage/settings';
 
 const PROVIDER_LABELS: Record<LLMProvider, string> = {
   openai: 'OpenAI',
@@ -65,14 +66,12 @@ export default function App() {
     }
 
     try {
-      await browser.storage.local.set({
-        readlens_settings: {
-          provider,
-          apiEndpoint: apiEndpoint.trim(),
-          model: model.trim(),
-          apiKey: apiKey.trim(),
-          language,
-        },
+      await saveSettings({
+        provider,
+        apiEndpoint: apiEndpoint.trim(),
+        model: model.trim(),
+        apiKey: apiKey.trim(),
+        language,
       });
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
