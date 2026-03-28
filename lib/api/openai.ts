@@ -97,12 +97,39 @@ interface ChatCompletionOptions {
   model: string;
 }
 
+// ---------------------------------------------------------------------------
+// Endpoint validation (SSRF prevention)
+// ---------------------------------------------------------------------------
+
+const ALLOWED_SCHEMES = ['https:', 'http:'];
+const PRIVATE_IP_RE =
+  /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|0\.0\.0\.0|::1|\[::1\])/;
+
+function validateEndpoint(endpoint: string): void {
+  let parsed: URL;
+  try {
+    parsed = new URL(endpoint);
+  } catch {
+    throw new OpenAINetworkError(`Invalid API endpoint URL: ${endpoint}`);
+  }
+  if (!ALLOWED_SCHEMES.includes(parsed.protocol)) {
+    throw new OpenAINetworkError(`Disallowed URL scheme: ${parsed.protocol}`);
+  }
+  // Allow localhost for Ollama; block other private/link-local addresses
+  const host = parsed.hostname;
+  if (host !== 'localhost' && PRIVATE_IP_RE.test(host)) {
+    throw new OpenAINetworkError(`Requests to private network addresses are not allowed: ${host}`);
+  }
+}
+
 /**
  * Sends a chat completion request to an OpenAI-compatible endpoint
  * and returns the raw message content string.
  */
 async function chatCompletion(options: ChatCompletionOptions): Promise<string> {
   const { systemPrompt, userMessage, timeoutMs, apiKey, apiEndpoint, model } = options;
+
+  validateEndpoint(apiEndpoint);
 
   const url = `${apiEndpoint}/v1/chat/completions`;
 
@@ -150,9 +177,8 @@ async function chatCompletion(options: ChatCompletionOptions): Promise<string> {
   }
 
   if (!response.ok) {
-    const body = await response.text().catch(() => '');
     throw new OpenAINetworkError(
-      `OpenAI request failed with status ${response.status}: ${body.slice(0, 200)}`,
+      `LLM API request failed (HTTP ${response.status}). Please check your settings.`,
     );
   }
 
