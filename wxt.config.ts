@@ -9,7 +9,7 @@ export default defineConfig({
   manifest: {
     name: 'ReadLens',
     description: 'Context-aware English reading assistant for developers',
-    permissions: ['storage', 'unlimitedStorage', 'sidePanel', 'activeTab'],
+    permissions: ['storage', 'sidePanel', 'activeTab'],
     host_permissions: ['https://api.openai.com/*'],
     optional_host_permissions: ['http://*/*', 'https://*/*'],
     commands: {
